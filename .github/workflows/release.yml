@@ -1,6 +1,7 @@
 name: release
-# release-please opens one release PR per package. Nothing publishes until a
-# person merges it. Publishing uses npm trusted publishing (OIDC): each package's
+# release-please opens one release PR per package. Each merges itself once CI
+# passes, unless the release is breaking: then it is labelled `breaking` and the
+# owner merges it by hand. Publishing uses npm trusted publishing (OIDC): each package's
 # trusted publisher on npmjs.com names this repo, release.yml and the npm
 # environment. No npm token is stored. A new package's first version has to be
 # published by hand, because npm can only trust a package that already exists.
@@ -24,6 +25,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       releases: ${{ steps.rp.outputs.paths_released }}
+      prs_created: ${{ steps.rp.outputs.prs_created }}
+      prs: ${{ steps.rp.outputs.prs }}
     steps:
       - uses: googleapis/release-please-action@v4
         id: rp
@@ -32,6 +35,15 @@ jobs:
           token: ${{ secrets.RELEASE_TOKEN || github.token }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+  automerge:
+    needs: release-please
+    if: needs.release-please.outputs.prs_created == 'true'
+    permissions: {}
+    uses: rendobar/.github/.github/workflows/release-automerge.yml@main
+    with:
+      prs: ${{ needs.release-please.outputs.prs }}
+    secrets:
+      token: ${{ secrets.RELEASE_TOKEN }}
   live-examples:
     # The example projects against staging, from the packages as they would publish.
     needs: release-please
