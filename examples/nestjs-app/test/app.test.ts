@@ -141,6 +141,16 @@ describe("AppModule: forRootAsync with ConfigService", () => {
       [envelope("job.completed", completed), "job job_1 complete: https://cdn.rendobar.com/out.mp4"],
       [envelope("job.failed", failed), "job job_2 failed: INPUT_UNREADABLE"],
       [envelope("test", { message: "hello", endpointId: "whe_1" }), "test delivery for endpoint whe_1"],
+      [
+        envelope("service.status_changed", {
+          component: "ffmpeg",
+          name: "FFmpeg",
+          status: "degraded",
+          previous: "operational",
+          page: "https://status.rendobar.com",
+        } satisfies WebhookEventDataMap["service.status_changed"]),
+        "FFmpeg is degraded (was operational)",
+      ],
       // An event newer than this SDK is acknowledged, not refused.
       [envelope("job.paused", { jobId: "job_3" }), "ignored job.paused"],
     ];
