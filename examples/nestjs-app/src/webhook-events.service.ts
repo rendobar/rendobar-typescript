@@ -35,6 +35,8 @@ export class WebhookEventsService {
       case "balance.low":
       case "balance.depleted":
         return `${event.event}: balance ${event.data.balanceFormatted}`;
+      case "service.status_changed":
+        return `${event.data.name} is ${event.data.status} (was ${event.data.previous})`;
       case "test":
         return `test delivery for endpoint ${event.data.endpointId}`;
       default: {
