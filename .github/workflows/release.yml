@@ -28,7 +28,7 @@ jobs:
       prs_created: ${{ steps.rp.outputs.prs_created }}
       prs: ${{ steps.rp.outputs.prs }}
     steps:
-      - uses: googleapis/release-please-action@v4
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         id: rp
         with:
           # A token other than GITHUB_TOKEN, so the release PR triggers CI.
@@ -50,13 +50,13 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || (needs.release-please.outputs.releases != '[]' && needs.release-please.outputs.releases != '')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: rendobar/openapi
           path: .openapi
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
       - run: pnpm install --frozen-lockfile
@@ -73,18 +73,18 @@ jobs:
       matrix:
         path: ${{ github.event_name == 'workflow_dispatch' && fromJSON(format('["{0}"]', inputs.path)) || fromJSON(needs.release-please.outputs.releases) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Only a package release-please knows
         env:
           P: ${{ matrix.path }}
         run: jq -e --arg p "$P" '.packages | has($p)' release-please-config.json
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "24"
           # No registry-url: it writes an _authToken placeholder to .npmrc, which
           # overrides the OIDC exchange and makes the publish fail.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: rendobar/openapi
           path: .openapi
