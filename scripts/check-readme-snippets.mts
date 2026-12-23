@@ -11,6 +11,7 @@
  * compiled under that name, so one block can import another (`./app.module`).
  * The package's own name resolves to its src, so no build is needed first.
  */
+import { spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
@@ -39,34 +40,32 @@ for (const entry of readdirSync(join(root, "packages"), { withFileTypes: true })
     continue;
   }
 
-  // The package's own compiler, so the check uses the version its tests use.
-  const ts: typeof import("typescript") = createRequire(join(dir, "package.json"))("typescript");
-  const config = ts.readConfigFile(join(dir, "tsconfig.json"), ts.sys.readFile);
-  const { options } = ts.parseJsonConfigFileContent(config.config, ts.sys, dir);
+  // The package's own compiler, run as a CLI (TypeScript 7 has no in-process program API).
+  const tsc = join(dirname(createRequire(join(dir, "package.json")).resolve("typescript/package.json")), "bin", "tsc");
   const scratch = join(dir, ".readme-snippets");
   rmSync(scratch, { recursive: true, force: true });
   mkdirSync(scratch);
   try {
-    const files = blocks.map((b) => {
-      const file = join(scratch, b.name);
-      writeFileSync(file, b.code);
-      return file;
-    });
-    const compilerOptions = {
-      ...options,
-      noEmit: true,
-      baseUrl: dir,
-      paths: { [name]: ["./src/index.ts"], [`${name}/*`]: ["./src/*.ts"] },
-    };
-    // Type libraries (`types: ["node"]`) resolve from the current directory, which must be the package's.
-    const host = { ...ts.createCompilerHost(compilerOptions), getCurrentDirectory: () => dir };
-    const program = ts.createProgram(files, compilerOptions, host);
-    const diagnostics = ts.getPreEmitDiagnostics(program);
-    if (diagnostics.length > 0) {
+    for (const b of blocks) writeFileSync(join(scratch, b.name), b.code);
+    writeFileSync(
+      join(scratch, "tsconfig.json"),
+      JSON.stringify({
+        extends: "../tsconfig.json",
+        compilerOptions: {
+          noEmit: true,
+          declaration: false,
+          rootDir: "..",
+          paths: { [name]: ["../src/index.ts"], [`${name}/*`]: ["../src/*.ts"] },
+        },
+        include: ["./*.ts"],
+      }),
+    );
+    const run = spawnSync(process.execPath, [tsc, "-p", scratch], { cwd: dir, encoding: "utf8" });
+    if (run.status !== 0) {
       failed = true;
-      console.error(ts.formatDiagnostics(diagnostics, { getCanonicalFileName: (f) => f, getCurrentDirectory: () => dir, getNewLine: () => "\n" }));
+      console.error(`${run.stdout}${run.stderr}`.trim());
     }
-    console.log(`${name}: ${blocks.length} README blocks, ${diagnostics.length} errors`);
+    console.log(`${name}: ${blocks.length} README blocks, ${run.status === 0 ? "no" : "some"} errors`);
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
